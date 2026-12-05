@@ -12,18 +12,20 @@ const thrInput = document.getElementById("thr");
 const thrText = document.getElementById("thrText");
 const countEl = document.getElementById("count");
 const values = [];
-let count = 0;
-let armed = true;
-
+let count = 0; let smooth = 9.8;
+let armed = true; let lastRep = 0;
 function onMotion(e) {
   const a = e.accelerationIncludingGravity;
   if (!a) return;
-  const v = Math.hypot(a.x, a.y, a.z);
+  const raw = Math.hypot(a.x, a.y, a.z);
+  smooth = smooth * 0.7 + raw * 0.3;
+  const v = smooth;
   const T = Number(thrInput.value);
 
-  if (armed && v > 9.8 + T) {
+  if (armed && v > 9.8 + T && Date.now() - lastRep > 800) {
     count++;
     armed = false;
+    lastRep = Date.now();
     countEl.textContent = count;
   }
   if (!armed && v < 9.8 + T / 2) {
