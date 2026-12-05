@@ -1,0 +1,36 @@
+<button id="start">Старт</button>
+<canvas id="c" width="360" height="200" style="background:#0b0b1a"></canvas>
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const values = [];
+
+function onMotion(e) {
+  const a = e.accelerationIncludingGravity;
+  if (!a) return;
+  values.push(Math.hypot(a.x, a.y, a.z));
+  if (values.length > 360) values.shift();
+  draw();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, 360, 200);
+  ctx.strokeStyle = "deepskyblue";
+  ctx.beginPath();
+  values.forEach((v, i) => {
+    const y = 200 - v * 10;
+    if (i === 0) ctx.moveTo(i, y);
+    else ctx.lineTo(i, y);
+  });
+  ctx.stroke();
+}
+
+document.getElementById("start").onclick = async () => {
+  if (typeof DeviceMotionEvent !== "undefined" &&
+      typeof DeviceMotionEvent.requestPermission === "function") {
+    const r = await DeviceMotionEvent.requestPermission();
+    if (r !== "granted") return;
+  }
+  window.addEventListener("devicemotion", onMotion);
+};
+</script>
