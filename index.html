@@ -1,20 +1,49 @@
 <button id="start">Старт</button>
+<button id="reset">Сброс</button>
+<div>Повторений: <b id="count">0</b></div>
+<div>Порог: <span id="thrText">3</span>
+  <input type="range" id="thr" min="0.5" max="8" step="0.5" value="3">
+</div>
 <canvas id="c" width="360" height="200" style="background:#0b0b1a"></canvas>
 <script>
 const canvas = document.getElementById("c");
 const ctx = canvas.getContext("2d");
+const thrInput = document.getElementById("thr");
+const thrText = document.getElementById("thrText");
+const countEl = document.getElementById("count");
 const values = [];
+let count = 0;
+let armed = true;
 
 function onMotion(e) {
   const a = e.accelerationIncludingGravity;
   if (!a) return;
-  values.push(Math.hypot(a.x, a.y, a.z));
+  const v = Math.hypot(a.x, a.y, a.z);
+  const T = Number(thrInput.value);
+
+  if (armed && v > 9.8 + T) {
+    count++;
+    armed = false;
+    countEl.textContent = count;
+  }
+  if (!armed && v < 9.8 + T / 2) {
+    armed = true;
+  }
+
+  values.push(v);
   if (values.length > 360) values.shift();
-  draw();
+  draw(T);
 }
 
-function draw() {
+function draw(T) {
   ctx.clearRect(0, 0, 360, 200);
+  // линия порога
+  ctx.strokeStyle = "tomato";
+  ctx.beginPath();
+  ctx.moveTo(0, 200 - (9.8 + T) * 10);
+  ctx.lineTo(360, 200 - (9.8 + T) * 10);
+  ctx.stroke();
+  // сигнал
   ctx.strokeStyle = "deepskyblue";
   ctx.beginPath();
   values.forEach((v, i) => {
@@ -25,6 +54,10 @@ function draw() {
   ctx.stroke();
 }
 
+thrInput.oninput = () => { thrText.textContent = thrInput.value; };
+document.getElementById("reset").onclick = () => {
+  count = 0; armed = true; countEl.textContent = 0;
+};
 document.getElementById("start").onclick = async () => {
   if (typeof DeviceMotionEvent !== "undefined" &&
       typeof DeviceMotionEvent.requestPermission === "function") {
